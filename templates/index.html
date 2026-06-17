@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My First Project</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 48px 40px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #e2e8f0;
+    }
+
+    p.subtitle {
+      color: #94a3b8;
+      margin-bottom: 32px;
+      font-size: 0.95rem;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+
+    input[type="text"]::placeholder { color: #94a3b8; }
+    input[type="text"]:focus { border-color: #60a5fa; }
+
+    button {
+      padding: 14px 22px;
+      border-radius: 12px;
+      border: none;
+      background: #3b82f6;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    button:hover { background: #2563eb; }
+    button:active { transform: scale(0.97); }
+
+    #result { display: none; }
+
+    .welcome-msg {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #60a5fa;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .info-box {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .info-box .icon { font-size: 1.6rem; margin-bottom: 6px; }
+    .info-box .label { font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+    .info-box .value { font-size: 1.1rem; font-weight: 600; color: #e2e8f0; }
+    .info-box .sub { font-size: 0.8rem; color: #94a3b8; margin-top: 2px; }
+
+    .info-box.full { grid-column: 1 / -1; }
+
+    .error-msg {
+      background: rgba(239,68,68,0.15);
+      border: 1px solid rgba(239,68,68,0.4);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: #fca5a5;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    #loading { text-align: center; color: #94a3b8; font-size: 0.95rem; display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Welcome App</h1>
+    <p class="subtitle">Enter your name to get started</p>
+
+    <div class="input-group">
+      <input type="text" id="nameInput" placeholder="Your name..." maxlength="60" />
+      <button onclick="greet()">Go</button>
+    </div>
+
+    <p id="loading">Fetching data...</p>
+
+    <div id="result"></div>
+  </div>
+
+  <script>
+    document.getElementById("nameInput").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") greet();
+    });
+
+    async function greet() {
+      const name = document.getElementById("nameInput").value.trim();
+      const resultDiv = document.getElementById("result");
+      const loading = document.getElementById("loading");
+
+      resultDiv.style.display = "none";
+      resultDiv.innerHTML = "";
+
+      if (!name) {
+        resultDiv.style.display = "block";
+        resultDiv.innerHTML = '<div class="error-msg">Please enter your name.</div>';
+        return;
+      }
+
+      loading.style.display = "block";
+
+      try {
+        const res = await fetch("/greet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name })
+        });
+
+        const data = await res.json();
+        loading.style.display = "none";
+
+        if (!res.ok) {
+          resultDiv.style.display = "block";
+          resultDiv.innerHTML = `<div class="error-msg">${data.error || "Something went wrong."}</div>`;
+          return;
+        }
+
+        const tempLine = data.weather.error
+          ? "Unavailable"
+          : `${data.weather.temperature_f}°F / ${data.weather.temperature_c}°C`;
+
+        resultDiv.style.display = "block";
+        resultDiv.innerHTML = `
+          <div class="welcome-msg">${data.message}</div>
+          <div class="info-grid">
+            <div class="info-box">
+              <div class="icon">🕐</div>
+              <div class="label">Current Time</div>
+              <div class="value">${data.time}</div>
+            </div>
+            <div class="info-box">
+              <div class="icon">🌡️</div>
+              <div class="label">Temperature</div>
+              <div class="value">${tempLine}</div>
+              <div class="sub">${data.weather.city}</div>
+            </div>
+            <div class="info-box full">
+              <div class="icon">📅</div>
+              <div class="label">Date</div>
+              <div class="value">${data.date}</div>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        loading.style.display = "none";
+        resultDiv.style.display = "block";
+        resultDiv.innerHTML = '<div class="error-msg">Network error. Is the server running?</div>';
+      }
+    }
+  </script>
+</body>
+</html>
